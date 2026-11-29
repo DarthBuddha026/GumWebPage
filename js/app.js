@@ -825,7 +825,7 @@
           .map(
             (t, i) => `
           <li class="rank-row" data-open-team="${esc(t.name)}">
-            <span class="pos">${i + 1}</span>
+            <span class="pos">${t.played ? i + 1 : "–"}</span>
             ${teamAvatar(t)}
             <div class="guild">
               <div class="guild-name">${esc(t.name)}</div>
