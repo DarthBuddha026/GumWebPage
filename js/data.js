@@ -96,6 +96,9 @@ window.LEAGUE_CONFIG = {
     organizerBounty: 20, // Grand Raids only, as is (not doubled): beating the Tournament Organizer in the Top Cut
     raidMultiplier: 2,
   },
+  // EXP Rush: every Weekly Pod and Grand Raid dated from..to (inclusive) also pays for each Swiss-round win over an
+  // opposing guild's blader, by the role they held (entry `swissWins`). Weekly Pod values; Grand Raids pay raidMultiplier times.
+  expRush: { from: "2026-12-01", to: "2026-12-31", member: 2, battleMaster: 5, leader: 10 },
   // The Tournament Organizer's Challonge names (not a Guild Wars blader); the Weekly Pod / Grand Raid import spots wins over them.
   tournamentOrganizer: ["GUM_Shivs", "Shivs"],
   // Shop support: `exp` Guild EXP for every full `every` pesos of qualifying products on one approved receipt.
@@ -152,8 +155,10 @@ window.LEAGUE_CONFIG = {
   // champion who is a member of it (championBounty). A defeat's `times: 2` means both
   // entries of a double-entry blader were beaten; each entry counts, so its lines appear (and pay) twice.
   // entryExpParts lists what the entry paid, one line each ({ kind, n, player? }, raid doubling included) for the
-  // battle log; entryExp is their total.
-  function entryExpParts(entry, type, cfg) {
+  // battle log; entryExp is their total. `date` is the event's: during EXP Rush (isExpRush) each Swiss win in
+  // `swissWins` ({ player, role, times? }) pays too, once per match won.
+  const isExpRush = (date, cfg = window.LEAGUE_CONFIG) => Boolean(cfg.expRush && date && date >= cfg.expRush.from && date <= cfg.expRush.to);
+  function entryExpParts(entry, type, cfg, date) {
     const E = cfg.eventExp;
     const x = type === "raid" ? E.raidMultiplier : 1;
     const parts = [entry.entries === 2 ? { kind: "double", n: E.double } : { kind: "single", n: E.single }];
@@ -169,12 +174,19 @@ window.LEAGUE_CONFIG = {
       else if (d.role === "battle-master") parts.push({ kind: "bounty-battle-master", n: E.bountyBattleMaster, player: d.player });
       if (d.bounty) parts.push({ kind: "bounty-guild", n: E.bountyGuild, player: d.player });
     });
+    if (isExpRush(date, cfg)) {
+      const R = cfg.expRush;
+      (entry.swissWins || []).forEach((w) => {
+        const [kind, n] = w.role === "leader" ? ["rush-leader", R.leader] : w.role === "battle-master" ? ["rush-battle-master", R.battleMaster] : ["rush-member", R.member];
+        for (let i = 0; i < (w.times || 1); i++) parts.push({ kind, n, player: w.player });
+      });
+    }
     const paid = parts.map((p) => ({ ...p, n: p.n * x }));
     // Beating the Tournament Organizer in a Grand Raid's Top Cut pays as is, not doubled.
     if (type === "raid" && entry.beatOrganizer) paid.push({ kind: "bounty-organizer", n: E.organizerBounty });
     return paid;
   }
-  const entryExp = (entry, type, cfg) => entryExpParts(entry, type, cfg).reduce((sum, p) => sum + p.n, 0);
+  const entryExp = (entry, type, cfg, date) => entryExpParts(entry, type, cfg, date).reduce((sum, p) => sum + p.n, 0);
 
   // Guild EXP for one shop receipt: `exp` per full `every` pesos on it.
   const purchaseExp = (amount, cfg) => Math.floor((Number(amount) || 0) / cfg.shopExp.every) * cfg.shopExp.exp;
@@ -348,7 +360,7 @@ window.LEAGUE_CONFIG = {
 
     (exp.events || []).forEach((ev) =>
       ev.entries.forEach((en) => {
-        const parts = entryExpParts(en, ev.type, cfg);
+        const parts = entryExpParts(en, ev.type, cfg, ev.date);
         gain(playerTeam.get(en.player), "events", parts.reduce((sum, p) => sum + p.n, 0), en.player, { kind: "event", event: ev, parts });
       })
     );
@@ -531,5 +543,5 @@ window.LEAGUE_CONFIG = {
     return { teams: rankTeams(teams), teamsByName, players, playersByKey, league: players.filter((p) => p.eligible).sort(leagueSort) };
   }
 
-  window.leagueTools = { roundRobin, guildExp, earnedAchievements, earnedQuests, entryExp, entryExpParts, purchaseExp, leagueStats, leagueSort, rankTeams, medianBuchholz };
+  window.leagueTools = { roundRobin, guildExp, earnedAchievements, earnedQuests, isExpRush, entryExp, entryExpParts, purchaseExp, leagueStats, leagueSort, rankTeams, medianBuchholz };
 })();

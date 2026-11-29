@@ -1003,6 +1003,23 @@
           ].filter(Boolean)
         )
     );
+    const R = CFG.expRush;
+    const day = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const rush = R
+      ? panel(
+          `EXP Rush (${day(R.from)} – ${day(R.to)})`,
+          table(["Swiss-round win over an opposing", "Weekly Pod", "Grand Raid"], [
+            ["Guild Member", R.member],
+            ["Battle Master", R.battleMaster],
+            ["Guild Leader", R.leader],
+          ].map(([label, n]) => [label, `+${n}`, `+${n * E.raidMultiplier}`])) +
+            list([
+              "Every Weekly Pod and Grand Raid in these dates is an EXP Rush event.",
+              "Each Swiss-round win over a blader from another guild pays, by the role they hold. Beat them twice, earn it twice.",
+              "Top Cut rewards are unchanged and still pay on top.",
+            ])
+        )
+      : "";
     const shop = panel(
       "Guild EXP from shop receipts",
       table(["Receipt", "Guild EXP"], [1, 2, 3, 5].map((k) => [`₱${fmt(k * CFG.shopExp.every)}`, k * CFG.shopExp.exp])) +
@@ -1056,7 +1073,7 @@
       `<ol class="hb-list hb-quests">${CFG.guildQuests.map((q) => `<li><i class="fas ${esc(q.icon)}" aria-hidden="true"></i><span>${named(`${q.numeral}. ${q.name}`, q.text)}</span></li>`).join("")}</ol>`
     );
 
-    $("#handbook-body").innerHTML = `<div class="hb-grid">${battles}${rankings}${mvp}${events}${shop}${siege}${surplus}${skills}${achievements}${quests}</div>`;
+    $("#handbook-body").innerHTML = `<div class="hb-grid">${battles}${rankings}${mvp}${events}${rush}${shop}${siege}${surplus}${skills}${achievements}${quests}</div>`;
   }
 
   function renderDashboard() {
@@ -1806,6 +1823,9 @@
     "bounty-battle-master": "Defeated Battle Master",
     "bounty-guild": "Defeated Bounty Guild member",
     "bounty-organizer": "Defeated the Tournament Organizer",
+    "rush-leader": "EXP Rush: defeated Guild Leader",
+    "rush-battle-master": "EXP Rush: defeated Battle Master",
+    "rush-member": "EXP Rush: defeated guild member",
   };
   const expFmt = (n) => (n > 0 ? `+${n.toLocaleString()}` : n < 0 ? `−${Math.abs(n).toLocaleString()}` : "0");
   const peso = (n) => `₱${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;

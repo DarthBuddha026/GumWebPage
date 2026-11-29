@@ -200,6 +200,22 @@ assert.deepStrictEqual(logAll.filter((l) => l.kind === "event").map((l) => [l.pl
 assert.deepStrictEqual(logAll.filter((l) => l.kind === "shop").map((l) => [l.player, l.n]), [[undefined, 6]]);
 assert.strictEqual(logAll.filter((l) => l.kind === "achievement").length, 4);
 
+// ----- EXP Rush: Swiss-round wins pay in December (member 2, Battle Master 5, Guild Leader 10; doubled at raids) -----
+{
+  const sw = { entries: 1, swissWins: [{ player: "m", role: "member", times: 2 }, { player: "b", role: "battle-master" }, { player: "l", role: "leader" }] };
+  assert.strictEqual(entryExp(sw, "pod", cfg, "2026-12-05"), 2 + 2 * 2 + 5 + 10);
+  assert.strictEqual(entryExp(sw, "raid", cfg, "2026-12-20"), 4 + 2 * 4 + 10 + 20);
+  assert.strictEqual(entryExp(sw, "pod", cfg, "2026-11-30"), 2); // outside EXP Rush: nothing
+  assert.strictEqual(entryExp(sw, "pod", cfg), 2); // no date: nothing
+  assert.deepStrictEqual(window.leagueTools.entryExpParts(sw, "pod", cfg, "2026-12-31").filter((p) => p.kind.startsWith("rush")).map((p) => [p.kind, p.player, p.n]),
+    [["rush-member", "m", 2], ["rush-member", "m", 2], ["rush-battle-master", "b", 5], ["rush-leader", "l", 10]]);
+  // Achievements only read Top Cut defeats, so Swiss wins over a Guild Leader don't unlock King Slayer.
+  assert.deepStrictEqual(earnedAchievements({ events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", ...sw }] }] }, [], [], cfg).pa9, []);
+  // guildExp pays them by the event's date.
+  const rushed = guildExp(["A"], [], { events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", ...sw }] }] }, new Map([["a", "A"]])).get("A");
+  assert.strictEqual(rushed.exp, 21);
+}
+
 // ----- Guild Quests: I, II and IV from the records, plus the organizers' ticks -----
 {
   const { earnedQuests } = window.leagueTools;
