@@ -601,7 +601,10 @@
       : !played
         ? `${plural(total, "guild match", "guild matches")} on the schedule.`
         : `${played} of ${total} guild matches are done.`;
-    $("#hero-status").textContent = `Season ${CFG.season}. ${weekText} ${progressText}`;
+    // state.teams is already ranked, as in the Guild Standing.
+    const leader = state.teams[0];
+    const leaderText = played && leader?.played ? ` ${leader.name} lead the Guild Standing at ${leader.wins}–${leader.losses}.` : "";
+    $("#hero-status").textContent = `Season ${CFG.season}. ${weekText} ${progressText}${leaderText}`;
 
     const updated = state.raw.updatedAt ? new Date(state.raw.updatedAt) : new Date();
     setText("update-time", `Standings updated ${updated.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`);
@@ -1008,15 +1011,15 @@
     const rush = R
       ? panel(
           `EXP Rush (${day(R.from)} – ${day(R.to)})`,
-          table(["Swiss-round win over an opposing", "Weekly Pod", "Grand Raid"], [
+          table(["Top Cut win over an opposing", "Weekly Pod", "Grand Raid"], [
             ["Guild Member", R.member],
             ["Battle Master", R.battleMaster],
             ["Guild Leader", R.leader],
           ].map(([label, n]) => [label, `+${n}`, `+${n * E.raidMultiplier}`])) +
             list([
               "Every Weekly Pod and Grand Raid in these dates is an EXP Rush event.",
-              "Each Swiss-round win over a blader from another guild pays, by the role they hold. Beat them twice, earn it twice.",
-              "Top Cut rewards are unchanged and still pay on top.",
+              "Each Top Cut win over a blader from another guild pays, by the role they hold. Swiss rounds don't count.",
+              "It stacks with the usual Top Cut rewards (Guild Leader, Battle Master, Bounty Guild).",
             ])
         )
       : "";
