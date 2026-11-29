@@ -1351,6 +1351,7 @@ a { color: inherit; }
 .roster-actions { display: flex; gap: 8px; }
 
 /* Heading added only to the shared guild card (the modal header isn't part of it) */
+.share-mark { margin-top: 20px; text-align: center; font-family: var(--font-title); font-size: var(--t-m); letter-spacing: 0.2em; color: var(--ash); }
 .guild-card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-family: var(--font-title); font-size: var(--t-2xl); line-height: 1.2; }
 .guild-card-head .avatar { width: 64px; height: 64px; font-size: var(--t-m); }
 .guild-card-head .avatar:has(img) { border: 0; background: none; }

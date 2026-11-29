@@ -1592,6 +1592,7 @@
         onclone: (doc) => {
           doc.documentElement.dataset.theme = "dark";
           if (onclone) onclone(doc);
+          doc.getElementById(target.id).insertAdjacentHTML("beforeend", `<div class="share-mark">GUMVERSE.GG</div>`);
         },
       });
       if (size) canvas = fitCanvas(canvas, ...size);
