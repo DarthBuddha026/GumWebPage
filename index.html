@@ -140,7 +140,11 @@
           </div>
         </div>
         <div class="panel">
-          <h4 class="panel-title" id="weekly-finish-title">Guild Siege</h4>
+          <div class="siege-nav">
+            <button type="button" class="icon-btn" data-siege-step="-1" aria-label="Previous Guild Siege" hidden><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <h4 class="panel-title" id="weekly-finish-title" aria-live="polite">Guild Siege</h4>
+            <button type="button" class="icon-btn" data-siege-step="1" aria-label="Next Guild Siege" hidden><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th class="col-rank">Rank</th><th>Blader</th><th class="num" data-finish-label>Per game</th></tr></thead>

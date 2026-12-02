@@ -273,9 +273,14 @@
     // Only Guild Sieges record battles, so the "current" finish table follows the current siege:
     // the one in progress, else the latest played, else the first.
     state.currentSiege = computeCurrentWeek((raw.weeks || []).filter((w) => /siege/i.test(w.label)));
+    // The sieges the finish table's arrows step through: every one started so far (plus the current one), in season order.
+    state.sieges = (raw.weeks || []).filter((w) => /siege/i.test(w.label) && (w.progress > 0 || w.label === state.currentSiege)).map((w) => w.label);
+    state.siegeIdx = Math.max(0, state.sieges.indexOf(state.currentSiege));
 
     // Guild records and blader stats: leagueTools.leagueStats in data.js (shared with the admin's Leaderboards tab).
     const { teams, teamsByName, players, playersByKey, league } = window.leagueTools.leagueStats(raw.teams, raw.players, raw.matches, { weekly: state.currentSiege });
+    // Each siege's blader lines (siege label -> key -> line); other sieges are filled in by siegeLines() when first shown.
+    state.siegeLines = new Map([[state.currentSiege, new Map(players.map((p) => [p.key, p.weekly]))]]);
 
     // Guild EXP and Guild Skill EXP (see leagueTools.guildExp in data.js). Siege fixtures, played or not, in the order
     // they're played: match day by date, then round, then fixture order.
@@ -777,6 +782,17 @@
       .join("");
   }
 
+  // One siege's blader stat lines (key -> line), worked out the same way as the current siege's.
+  // leagueStats writes a `result` onto each match, so it gets copies of the matches.
+  function siegeLines(label) {
+    if (!state.siegeLines.has(label)) {
+      const raw = state.raw;
+      const { players } = window.leagueTools.leagueStats(raw.teams, raw.players, raw.matches.map((m) => ({ ...m })), { weekly: label });
+      state.siegeLines.set(label, new Map(players.map((p) => [p.key, p.weekly])));
+    }
+    return state.siegeLines.get(label);
+  }
+
   function renderFinishTables() {
     const f = state.finish;
     const info = FINISHES[f];
@@ -784,19 +800,28 @@
     setActiveTab($("#finish-pills"), f);
     $$("[data-finish-label]").forEach((el) => (el.textContent = `${info.label} per game`));
     $("#overall-finish-title").textContent = "Whole Season";
-    $("#weekly-finish-title").textContent = state.currentSiege;
+
+    // The siege table: the current siege unless the arrows picked an earlier one.
+    const siege = state.sieges[state.siegeIdx] || state.currentSiege;
+    const lines = siegeLines(siege);
+    $("#weekly-finish-title").textContent = siege;
+    $$("[data-siege-step]").forEach((b) => {
+      const to = state.siegeIdx + Number(b.dataset.siegeStep);
+      b.hidden = state.sieges.length < 2;
+      b.disabled = to < 0 || to >= state.sieges.length;
+    });
 
     const overall = state.league
       .slice()
       .sort((a, b) => b.overall[field] - a.overall[field] || leagueSort(a, b))
       .slice(0, 10);
     const weekly = state.players
-      .filter((p) => p.weekly.games > 0)
-      .sort((a, b) => b.weekly[field] - a.weekly[field] || b.weekly.mvp - a.weekly.mvp)
+      .filter((p) => lines.get(p.key)?.games > 0)
+      .sort((a, b) => lines.get(b.key)[field] - lines.get(a.key)[field] || lines.get(b.key).mvp - lines.get(a.key).mvp)
       .slice(0, 10);
 
     $("#overall-finish-body").innerHTML = playerRows(overall, (p) => fmt2(p.overall[field]), "No qualified bladers yet.");
-    $("#weekly-finish-body").innerHTML = playerRows(weekly, (p) => fmt2(p.weekly[field]), `No battles recorded in ${state.currentSiege} yet.`);
+    $("#weekly-finish-body").innerHTML = playerRows(weekly, (p) => fmt2(lines.get(p.key)[field]), `No battles recorded in ${siege} yet.`);
   }
 
   function wrMeter(wr) {
@@ -2046,6 +2071,14 @@
       state.finish = tab.dataset.finish;
       renderFinishTables();
     });
+
+    // The siege finish table's arrows: step to an earlier or later Guild Siege.
+    $$("[data-siege-step]").forEach((b) =>
+      b.addEventListener("click", () => {
+        state.siegeIdx = Math.min(Math.max(state.siegeIdx + Number(b.dataset.siegeStep), 0), state.sieges.length - 1);
+        renderFinishTables();
+      })
+    );
 
     $("#search-bracket-pills").addEventListener("click", (e) => {
       const tab = e.target.closest("[data-bracket]");

@@ -837,6 +837,15 @@ a { color: inherit; }
 
 .table-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 
+/* Finish Leaders: arrows either side of the siege's name step through the sieges played, like the calendar's months.
+   Smaller buttons and a pulled-up row keep its table level with the Whole Season one beside it. */
+.siege-nav { display: flex; align-items: center; gap: 12px; margin: -2px 0 10px; }
+.siege-nav .panel-title { flex: 1; margin: 0; }
+.siege-nav .icon-btn { width: 32px; height: 32px; }
+.siege-nav .icon-btn[hidden] { display: none; }
+.siege-nav .icon-btn:not([hidden]) ~ .panel-title { text-align: center; }
+.siege-nav .icon-btn:disabled { opacity: 0.3; cursor: default; }
+
 .table-wrap { max-height: 460px; overflow: auto; scrollbar-gutter: stable; }
 
 /* Let the scrollbar sit in the panel's padding so the table lines up with its title. */
