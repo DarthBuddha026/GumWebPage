@@ -1192,6 +1192,13 @@ a { color: inherit; }
 .schedule-page .section { padding-top: 40px; }
 /* Handbook */
 .hb-grid { display: grid; gap: 24px; }
+.hb-grid[hidden] { display: none; }
+/* Phones: one row that scrolls sideways instead of wrapping onto three lines. */
+@media (max-width: 560px) {
+  .hb-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
+  .hb-tabs::-webkit-scrollbar { display: none; }
+  .hb-tabs .command-tab { flex: none; white-space: nowrap; }
+}
 #handbook-page .table-wrap { max-height: none; overflow: visible; margin-right: 0; padding-right: 0; }
 .hb-table tbody tr { cursor: default; }
 .hb-table tbody tr:hover { background: none; }

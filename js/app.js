@@ -381,7 +381,7 @@
 
   function setActiveTab(container, value) {
     $$(".command-tab", container).forEach((t) => {
-      const on = (t.dataset.bracket ?? t.dataset.finish ?? t.dataset.searchTab) === value;
+      const on = (t.dataset.bracket ?? t.dataset.finish ?? t.dataset.searchTab ?? t.dataset.hbTab) === value;
       t.classList.toggle("active", on);
       if (t.getAttribute("role") === "tab") t.setAttribute("aria-selected", on);
     });
@@ -1095,13 +1095,115 @@
         <p class="hb-text">A guild skill stays available only while the guild's current Skill EXP meets its required threshold.</p>
         <p class="hb-text">If a deduction drops the guild below a skill's threshold, that skill is locked straight away. It unlocks again automatically once the threshold is reached.</p>`
     );
+    const grand = panel(
+      "Qualifying for the Grand Battle",
+      `<p class="hb-text">Only <b>eight guilds</b> may qualify for the Grand Battle. A guild qualifies directly once it has all of these:</p>` +
+        list([
+          `<b>${cap} Guild EXP</b>, earned and locked.`,
+          `<b>${max} Guild Skill EXP</b>.`,
+          "Every required <b>Guild Quest</b> done.",
+          "Valid attendance on <b>all four Guild Siege dates</b>.",
+          "Any <b>Guild Debt</b> settled.",
+          "An eligible official guild roster.",
+        ]) +
+        list([
+          "Completing only some of these doesn't qualify a guild. Qualification is official only once GUM has checked and confirmed everything.",
+          "Qualifications are finalized in daily batches at 11:59 PM. If more guilds finish on the same day than there are slots left, they play a Same-Day Qualification Battle Royale.",
+          "If fewer than eight guilds have qualified after the fourth Guild Siege, a Final Qualification Battle Royale one week later fills the remaining slots.",
+        ])
+    );
+    // Handbook 4.3 and 4.4, word for word. Change them only when the handbook changes.
+    const p = (t) => `<p class="hb-text">${t}</p>`;
+    const kick = (t) => `<p class="hb-kicker">${t}</p>`;
+    const sameDay = panel(
+      "Same-Day Qualification Battle Royale",
+      p("A Same-Day Qualification Battle Royale will be held when more Guilds complete all qualification requirements in the same daily batch than there are remaining Grand Battle slots.") +
+        kick("Eligibility") +
+        p("Only fully qualified Guilds included in the affected daily batch may participate.") +
+        p("The number of advancing Guilds will be equal to the number of Grand Battle slots available at the time.") +
+        kick("Format") +
+        list([
+          "No entry fee",
+          "No deployment fee",
+          "Round-robin format",
+          "Every participating Guild encounters every other participating Guild",
+          "The same team-match structure as The Grand Battle will be used",
+          "Guild Skills are not allowed",
+        ]) +
+        kick("Team-match structure") +
+        list([
+          "Each Guild encounter is Best-of-3 team sets",
+          "Each team set is played 5v5",
+          "Every individual matchup is Race to 4",
+          "The first Guild to win three individual matchups wins the team set",
+          "The first Guild to win two team sets wins the encounter",
+          "Guilds may change their lineup between team sets using officially registered members",
+        ]) +
+        p("The highest-ranked Guilds will claim the available Grand Battle slots.")
+    );
+    const finalRoyale = panel(
+      "Final Qualification Battle Royale",
+      p("If fewer than eight Guilds have earned direct qualification, a Final Qualification Battle Royale will be held one week after the fourth Guild Siege.") +
+        p("The purpose of this competition is to fill the remaining Grand Battle slots.") +
+        kick("Eligibility") +
+        p("To participate, a Guild must have:") +
+        list([
+          "Earned and locked 1,000 Guild EXP",
+          "Completed all mandatory Guild Quests",
+          "Recorded valid attendance on all four Guild Siege dates",
+          "Settled all applicable Guild Debt",
+          "Maintained an eligible official Guild roster",
+        ]) +
+        p("A Guild may participate even if its cumulative Guild Skill EXP has not reached 300.") +
+        kick("Format") +
+        list([
+          "No entry fee",
+          "No deployment fee",
+          "Round-robin format",
+          "The same team-match structure as The Grand Battle will be used",
+          "Guild Skills are not allowed during the Qualification Battle Royale",
+          "The highest-ranked Guilds will fill the remaining Grand Battle slots",
+        ]) +
+        kick("Guild Skills after qualification") +
+        p("Winning the Final Qualification Battle Royale does not automatically increase the Guild’s Skill EXP.") +
+        p("The Guild may enter The Grand Battle with the Skills unlocked by its current Guild Skill EXP:") +
+        list(["100 EXP — Fate Shift", "200 EXP — Resurrect", "300 EXP — Grand Dispel"]) +
+        p("Any Skill whose threshold has not been reached remains unavailable.")
+    );
+    const format = panel(
+      "Grand Battle format",
+      list([
+        "<b>Eight guilds</b> in a <b>double-elimination</b> bracket, seeded by a raffle draw.",
+        "A guild's first loss moves it to the lower bracket; its second loss knocks it out.",
+        "Guild skills may change some bracket results.",
+      ]) +
+        `<p class="hb-kicker">Each guild encounter</p>` +
+        list([
+          "Best of 3 team sets: the first guild to win <b>two sets</b> wins the encounter.",
+          "Each set is <b>5v5</b>, and every battle is a <b>race to 4</b>.",
+          "The first guild to win <b>three battles</b> wins the set, and the set ends there.",
+          "A guild may change its five players between sets, all from its official registered roster.",
+        ]) +
+        `<p class="hb-kicker">The Finals</p>
+        <p class="hb-text">One encounter, with no bracket reset: the winner is the <b>GGW2 Grand Champion</b>. The Finals go on only if an eligible guild that lost declares Resurrect.</p>`
+    );
     const achievements = panel("Player achievements", table(["Achievement", "Guild EXP"], CFG.playerAchievements.map((a) => [named(a.name, a.text), a.exp])));
     const quests = panel(
       "Guild Quests",
       `<ol class="hb-list hb-quests">${CFG.guildQuests.map((q) => `<li><i class="fas ${esc(q.icon)}" aria-hidden="true"></i><span>${named(`${q.numeral}. ${q.name}`, q.text)}</span></li>`).join("")}</ol>`
     );
 
-    $("#handbook-body").innerHTML = `<div class="hb-grid">${battles}${rankings}${mvp}${events}${rush}${shop}${siege}${surplus}${skills}${achievements}${quests}</div>`;
+    // One tab per section; only the picked section shows.
+    const sections = [
+      ["Scoring", [battles, rankings, mvp]],
+      ["Guild EXP", [events, rush, shop, surplus, achievements, quests]],
+      ["Skill EXP", [siege, skills]],
+      ["Qualification", [grand, sameDay, finalRoyale]],
+      ["Grand Battle", [format]],
+    ];
+    $("#handbook-body").innerHTML =
+      `<div class="command-tabs hb-tabs" role="tablist" aria-label="Handbook section">${sections.map(([name], i) => `<button class="command-tab${i ? "" : " active"}" role="tab" aria-selected="${!i}" data-hb-tab="${esc(name)}">${esc(name)}</button>`).join("")}</div>` +
+      sections.map(([name, panels], i) => `<div class="hb-grid" role="tabpanel" data-hb-section="${esc(name)}"${i ? " hidden" : ""}>${panels.join("")}</div>`).join("");
   }
 
   function renderDashboard() {
@@ -2146,6 +2248,14 @@
           case "share-guild": return shareGuild();
           case "toggle-theme": return toggleTheme();
         }
+      }
+
+      const hbTab = e.target.closest("[data-hb-tab]");
+      if (hbTab) {
+        setActiveTab(hbTab.parentElement, hbTab.dataset.hbTab);
+        hbTab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        $$("[data-hb-section]").forEach((s) => (s.hidden = s.dataset.hbSection !== hbTab.dataset.hbTab));
+        return;
       }
 
       const ach = e.target.closest("[data-ach-info]");
