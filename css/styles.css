@@ -1201,6 +1201,7 @@ a { color: inherit; }
 .hb-tier-rank { font-family: var(--font-title); font-size: var(--t-2xl); line-height: 1; color: var(--tier); }
 .hb-tier-result { margin-top: 6px; color: var(--bone); font-weight: 700; }
 .hb-tier .hb-list { margin-top: 8px; }
+.hb-list + .hb-text { margin-top: 12px; }
 /* Phones: one row that scrolls sideways instead of wrapping onto three lines. */
 @media (max-width: 560px) {
   .hb-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }

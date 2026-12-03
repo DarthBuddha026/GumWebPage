@@ -1159,8 +1159,14 @@
       "Final Qualification Battle Royale",
       p("If fewer than eight Guilds have earned direct qualification, a Final Qualification Battle Royale will be held one week after the fourth Guild Siege.") +
         p("The purpose of this competition is to fill the remaining Grand Battle slots.") +
-        kick("Eligibility") +
-        list(["Guilds with all 5 Guild Quests but below 1,000 Guild EXP and below 300 Skill EXP will fight for a Grand Battle slot."]) +
+        kick("Eligibility and priority") +
+        p("To be eligible, a Guild must complete all mandatory Guild Quests, record valid attendance on all four Siege dates, settle any Guild Debt, and have an eligible official roster. The 300 Guild Skill EXP requirement does not apply.") +
+        list([
+          "<b>1st priority</b>: Grand Battle Ticket. 5 Guild Quests, 1,000 Guild EXP, 300 Skill EXP.",
+          "<b>2nd priority</b>: Grand Battle Ticket as long as there are enough slots. 5 Guild Quests, 1,000 Guild EXP, below 300 Skill EXP.",
+          "<b>3rd priority</b>: Will fight for a Grand Battle slot. 5 Guild Quests, below 1,000 Guild EXP, below 300 Skill EXP.",
+        ]) +
+        p("Within each group, if there are enough slots for every eligible Guild, all advance. If there are more Guilds than slots, only that group plays the Battle Royale for those slots.") +
         kick("Format") +
         list([
           "No entry fee",
