@@ -96,8 +96,8 @@ window.LEAGUE_CONFIG = {
     organizerBounty: 20, // Grand Raids only, as is (not doubled): beating the Tournament Organizer in the Top Cut
     raidMultiplier: 2,
   },
-  // EXP Rush: every Weekly Pod and Grand Raid dated from..to (inclusive) also pays for each Swiss-round win over an
-  // opposing guild's blader, by the role they held (entry `swissWins`). Weekly Pod values; Grand Raids pay raidMultiplier times.
+  // EXP Rush: every Weekly Pod and Grand Raid dated from..to (inclusive) also pays for each Top Cut (Final Stage) win over an
+  // opposing guild's blader, by the role they held (entry `rushWins`). Weekly Pod values; Grand Raids pay raidMultiplier times.
   expRush: { from: "2026-12-01", to: "2026-12-31", member: 2, battleMaster: 5, leader: 10 },
   // The Tournament Organizer's Challonge names (not a Guild Wars blader); the Weekly Pod / Grand Raid import spots wins over them.
   tournamentOrganizer: ["GUM_Shivs", "Shivs"],
@@ -155,8 +155,8 @@ window.LEAGUE_CONFIG = {
   // champion who is a member of it (championBounty). A defeat's `times: 2` means both
   // entries of a double-entry blader were beaten; each entry counts, so its lines appear (and pay) twice.
   // entryExpParts lists what the entry paid, one line each ({ kind, n, player? }, raid doubling included) for the
-  // battle log; entryExp is their total. `date` is the event's: during EXP Rush (isExpRush) each Swiss win in
-  // `swissWins` ({ player, role, times? }) pays too, once per match won.
+  // battle log; entryExp is their total. `date` is the event's: during EXP Rush (isExpRush) each Top Cut win in
+  // `rushWins` ({ player, role, times? }) pays too, once per match won.
   const isExpRush = (date, cfg = window.LEAGUE_CONFIG) => Boolean(cfg.expRush && date && date >= cfg.expRush.from && date <= cfg.expRush.to);
   function entryExpParts(entry, type, cfg, date) {
     const E = cfg.eventExp;
@@ -176,7 +176,7 @@ window.LEAGUE_CONFIG = {
     });
     if (isExpRush(date, cfg)) {
       const R = cfg.expRush;
-      (entry.swissWins || []).forEach((w) => {
+      (entry.rushWins || []).forEach((w) => {
         const [kind, n] = w.role === "leader" ? ["rush-leader", R.leader] : w.role === "battle-master" ? ["rush-battle-master", R.battleMaster] : ["rush-member", R.member];
         for (let i = 0; i < (w.times || 1); i++) parts.push({ kind, n, player: w.player });
       });
