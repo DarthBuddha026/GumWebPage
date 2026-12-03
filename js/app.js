@@ -1095,26 +1095,40 @@
         <p class="hb-text">A guild skill stays available only while the guild's current Skill EXP meets its required threshold.</p>
         <p class="hb-text">If a deduction drops the guild below a skill's threshold, that skill is locked straight away. It unlocks again automatically once the threshold is reached.</p>`
     );
-    const grand = panel(
-      "Qualifying for the Grand Battle",
-      `<p class="hb-text">Only <b>eight guilds</b> may qualify for the Grand Battle. A guild qualifies directly once it has all of these:</p>` +
-        list([
-          `<b>${cap} Guild EXP</b>, earned and locked.`,
-          `<b>${max} Guild Skill EXP</b>.`,
-          "Every required <b>Guild Quest</b> done.",
-          "Valid attendance on <b>all four Guild Siege dates</b>.",
-          "Any <b>Guild Debt</b> settled.",
-          "An eligible official guild roster.",
-        ]) +
-        list([
-          "Completing only some of these doesn't qualify a guild. Qualification is official only once GUM has checked and confirmed everything.",
-          "Qualifications are finalized in daily batches at 11:59 PM. If more guilds finish on the same day than there are slots left, they play a Same-Day Qualification Battle Royale.",
-          "If fewer than eight guilds have qualified after the fourth Guild Siege, a Final Qualification Battle Royale one week later fills the remaining slots.",
-        ])
-    );
-    // Handbook 4.3 and 4.4, word for word. Change them only when the handbook changes.
+    // Handbook 4.2, 4.3 and 4.4, word for word. Change them only when the handbook changes.
     const p = (t) => `<p class="hb-text">${t}</p>`;
     const kick = (t) => `<p class="hb-kicker">${t}</p>`;
+    // The three qualification tiers at a glance, highlighted at the top of the Qualification tab.
+    const tier = (cls, rank, result, reqs) =>
+      `<div class="hb-tier ${cls}"><div class="hb-tier-rank">${rank}</div><div class="hb-tier-result">${result}</div>${list(reqs)}</div>`;
+    const tiers = `<div class="panel hb-tiers-panel"><h4 class="panel-title">Who gets a Grand Battle Ticket</h4><div class="hb-tiers">${
+      tier("t1", "1st priority", "Grand Battle Ticket", ["5 Guild Quests", "1,000 Guild EXP", "300 Skill EXP"]) +
+      tier("t2", "2nd priority", "As long as there is a Grand Battle slot", ["5 Guild Quests", "1,000 Guild EXP", "Below 300 Skill EXP"]) +
+      tier("t3", "3rd priority", "Will fight for a Grand Battle slot", ["5 Guild Quests", "Below 1,000 Guild EXP", "Below 300 Skill EXP"])
+    }</div></div>`;
+    const grand = panel(
+      "Qualification Finalization",
+      p("Only eight Guilds may qualify for The Grand Battle.") +
+        kick("Standard qualification") +
+        p("A Guild earns direct qualification after satisfying all of the following:") +
+        list([
+          "1,000 locked Guild EXP",
+          "300 cumulative Guild Skill EXP",
+          "All required Guild Quests",
+          "Valid attendance on all four Guild Siege dates",
+          "Settlement of any applicable Guild Debt",
+          "An eligible official Guild roster",
+        ]) +
+        p("GUM will review the Guild’s official Guild EXP, Guild Skill EXP, Guild Quests, Siege attendance, Guild Debt and registered roster.") +
+        p("Qualification is not official until all requirements have been verified and confirmed by GUM.") +
+        kick("Daily qualification batches") +
+        p("Qualification submissions are finalized in daily batches at 11:59 PM.") +
+        p("All complete submissions received within the same daily batch are treated as completing qualification on the same day.") +
+        p("If the number of eligible Guilds in the same daily batch exceeds the number of remaining slots, those Guilds will enter the Same-Day Qualification Battle Royale.") +
+        kick("Unfilled Grand Battle slots") +
+        p("If fewer than eight Guilds have earned direct qualification after the fourth Guild Siege, a Final Qualification Battle Royale will be held one week after the fourth Siege.") +
+        p("This final competition will determine which eligible Guilds claim the remaining Grand Battle slots.")
+    );
     const sameDay = panel(
       "Same-Day Qualification Battle Royale",
       p("A Same-Day Qualification Battle Royale will be held when more Guilds complete all qualification requirements in the same daily batch than there are remaining Grand Battle slots.") +
@@ -1146,15 +1160,7 @@
       p("If fewer than eight Guilds have earned direct qualification, a Final Qualification Battle Royale will be held one week after the fourth Guild Siege.") +
         p("The purpose of this competition is to fill the remaining Grand Battle slots.") +
         kick("Eligibility") +
-        p("To participate, a Guild must have:") +
-        list([
-          "Earned and locked 1,000 Guild EXP",
-          "Completed all mandatory Guild Quests",
-          "Recorded valid attendance on all four Guild Siege dates",
-          "Settled all applicable Guild Debt",
-          "Maintained an eligible official Guild roster",
-        ]) +
-        p("A Guild may participate even if its cumulative Guild Skill EXP has not reached 300.") +
+        list(["Guilds with all 5 Guild Quests but below 1,000 Guild EXP and below 300 Skill EXP will fight for a Grand Battle slot."]) +
         kick("Format") +
         list([
           "No entry fee",
@@ -1198,7 +1204,7 @@
       ["Scoring", [battles, rankings, mvp]],
       ["Guild EXP", [events, rush, shop, surplus, achievements, quests]],
       ["Skill EXP", [siege, skills]],
-      ["Qualification", [grand, sameDay, finalRoyale]],
+      ["Qualification", [tiers, grand,sameDay, finalRoyale]],
       ["Grand Battle", [format]],
     ];
     $("#handbook-body").innerHTML =

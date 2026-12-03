@@ -1193,6 +1193,14 @@ a { color: inherit; }
 /* Handbook */
 .hb-grid { display: grid; gap: 24px; }
 .hb-grid[hidden] { display: none; }
+.hb-tiers-panel { border-color: var(--f-extreme); }
+.hb-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.hb-tier { --tier: var(--teal); padding: 14px 16px; border: 1px solid var(--line-strong); border-left: 4px solid var(--tier); background: rgba(var(--bone-rgb), 0.04); }
+.hb-tier.t2 { --tier: var(--f-extreme); }
+.hb-tier.t3 { --tier: var(--pink); }
+.hb-tier-rank { font-family: var(--font-title); font-size: var(--t-2xl); line-height: 1; color: var(--tier); }
+.hb-tier-result { margin-top: 6px; color: var(--bone); font-weight: 700; }
+.hb-tier .hb-list { margin-top: 8px; }
 /* Phones: one row that scrolls sideways instead of wrapping onto three lines. */
 @media (max-width: 560px) {
   .hb-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
