@@ -200,20 +200,29 @@ assert.deepStrictEqual(logAll.filter((l) => l.kind === "event").map((l) => [l.pl
 assert.deepStrictEqual(logAll.filter((l) => l.kind === "shop").map((l) => [l.player, l.n]), [[undefined, 6]]);
 assert.strictEqual(logAll.filter((l) => l.kind === "achievement").length, 4);
 
-// ----- EXP Rush: Top Cut wins over other guilds pay in December (member 2, Battle Master 5, Guild Leader 10; doubled at raids) -----
+// ----- EXP Rush (December): its values replace the usual ones; members pay, Swiss/Champion 20, 2nd–4th place -----
 {
-  const sw = { entries: 1, rushWins: [{ player: "m", role: "member", times: 2 }, { player: "b", role: "battle-master" }, { player: "l", role: "leader" }] };
-  assert.strictEqual(entryExp(sw, "pod", cfg, "2026-12-05"), 2 + 2 * 2 + 5 + 10);
-  assert.strictEqual(entryExp(sw, "raid", cfg, "2026-12-20"), 4 + 2 * 4 + 10 + 20);
-  assert.strictEqual(entryExp(sw, "pod", cfg, "2026-11-30"), 2); // outside EXP Rush: nothing
-  assert.strictEqual(entryExp(sw, "pod", cfg), 2); // no date: nothing
-  assert.deepStrictEqual(window.leagueTools.entryExpParts(sw, "pod", cfg, "2026-12-31").filter((p) => p.kind.startsWith("rush")).map((p) => [p.kind, p.player, p.n]),
-    [["rush-member", "m", 2], ["rush-member", "m", 2], ["rush-battle-master", "b", 5], ["rush-leader", "l", 10]]);
-  // Achievements only read Top Cut defeats, so EXP Rush wins over a Guild Leader (with no `defeated`) don't unlock King Slayer.
-  assert.deepStrictEqual(earnedAchievements({ events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", ...sw }] }] }, [], [], cfg).pa9, []);
-  // guildExp pays them by the event's date.
-  const rushed = guildExp(["A"], [], { events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", ...sw }] }] }, new Map([["a", "A"]])).get("A");
-  assert.strictEqual(rushed.exp, 21);
+  const kinds = (en, type, date) => window.leagueTools.entryExpParts(en, type, cfg, date).map((p) => [p.kind, p.n]);
+  const beat = { entries: 1, defeated: [{ player: "m", role: "member", times: 2 }, { player: "g", role: "member", bounty: true }, { player: "b", role: "battle-master" }, { player: "l", role: "leader", bounty: true }] };
+  // Pod: entry 2, members 2+2, Bounty Guild member 2+10, Battle Master 5, Guild Leader 10+10.
+  assert.strictEqual(entryExp(beat, "pod", cfg, "2026-12-05"), 2 + 2 * 2 + 12 + 5 + 20);
+  assert.strictEqual(entryExp(beat, "raid", cfg, "2026-12-20"), 2 * (2 + 2 * 2 + 12 + 5 + 20));
+  // November: usual values, a plain member defeat pays nothing.
+  assert.strictEqual(entryExp(beat, "pod", cfg, "2026-11-30"), 2 + 10 + 5 + 20);
+  assert.strictEqual(entryExp(beat, "pod", cfg), 2 + 10 + 5 + 20);
+  // Swiss King and Champion pay 20 in December (10 otherwise); the Champion's role and Bounty Guild bonuses stay.
+  const champ = { entries: 1, swiss: true, champion: true, role: "leader", bounty: true };
+  assert.deepStrictEqual(kinds(champ, "pod", "2026-12-05"), [["single", 2], ["swiss", 20], ["champion", 20], ["champion-leader", 10], ["champion-bounty", 50]]);
+  assert.strictEqual(entryExp(champ, "pod", cfg, "2026-11-05"), 2 + 10 + 10 + 10 + 50);
+  // Places 2–4 pay only in December.
+  assert.deepStrictEqual([2, 3, 4].map((place) => entryExp({ entries: 1, place }, "pod", cfg, "2026-12-05")), [17, 12, 7]);
+  assert.strictEqual(entryExp({ entries: 1, place: 2 }, "raid", cfg, "2026-12-05"), 34);
+  assert.strictEqual(entryExp({ entries: 1, place: 2 }, "pod", cfg, "2026-11-05"), 2);
+  // Achievements only read Guild Leader / Battle Master defeats: member defeats unlock nothing.
+  assert.deepStrictEqual(earnedAchievements({ events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", entries: 1, defeated: [{ player: "m", role: "member" }] }] }] }, [], [], cfg).pa9, []);
+  // guildExp pays by the event's date.
+  const rushed = guildExp(["A"], [], { events: [{ type: "pod", date: "2026-12-05", entries: [{ player: "a", entries: 1, place: 3 }] }] }, new Map([["a", "A"]])).get("A");
+  assert.strictEqual(rushed.exp, 12);
 }
 
 // ----- Guild Quests: I, II and IV from the records, plus the organizers' ticks -----

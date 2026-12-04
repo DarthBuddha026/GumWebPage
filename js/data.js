@@ -96,9 +96,11 @@ window.LEAGUE_CONFIG = {
     organizerBounty: 20, // Grand Raids only, as is (not doubled): beating the Tournament Organizer in the Top Cut
     raidMultiplier: 2,
   },
-  // EXP Rush: every Weekly Pod and Grand Raid dated from..to (inclusive) also pays for each Top Cut (Final Stage) win over an
-  // opposing guild's blader, by the role they held (entry `rushWins`). Weekly Pod values; Grand Raids pay raidMultiplier times.
-  expRush: { from: "2026-12-01", to: "2026-12-31", member: 2, battleMaster: 5, leader: 10 },
+  // EXP Rush: Weekly Pods and Grand Raids dated from..to (inclusive) pay these instead of the eventExp values. Each Top Cut
+  // defeat of an opposing blader pays by the role they held (members too, so a member defeat counts without the Bounty
+  // Guild), Swiss King/Queen and Champion pay swiss / champion, and 2nd to 4th place (the entry's `place`) pay `places`.
+  // The Bounty Guild bonus and the rest stay as in eventExp. Weekly Pod values; Grand Raids pay raidMultiplier times.
+  expRush: { from: "2026-12-01", to: "2026-12-31", member: 2, battleMaster: 5, leader: 10, swiss: 20, champion: 20, places: { 2: 15, 3: 10, 4: 5 } },
   // The Tournament Organizer's Challonge names (not a Guild Wars blader); the Weekly Pod / Grand Raid import spots wins over them.
   tournamentOrganizer: ["GUM_Shivs", "Shivs"],
   // Shop support: `exp` Guild EXP for every full `every` pesos of qualifying products on one approved receipt.
@@ -155,32 +157,27 @@ window.LEAGUE_CONFIG = {
   // champion who is a member of it (championBounty). A defeat's `times: 2` means both
   // entries of a double-entry blader were beaten; each entry counts, so its lines appear (and pay) twice.
   // entryExpParts lists what the entry paid, one line each ({ kind, n, player? }, raid doubling included) for the
-  // battle log; entryExp is their total. `date` is the event's: during EXP Rush (isExpRush) each Top Cut win in
-  // `rushWins` ({ player, role, times? }) pays too, once per match won.
+  // battle log; entryExp is their total. `date` is the event's: during EXP Rush (isExpRush) the expRush values
+  // apply, including member defeats and the entry's `place` (2 to 4).
   const isExpRush = (date, cfg = window.LEAGUE_CONFIG) => Boolean(cfg.expRush && date && date >= cfg.expRush.from && date <= cfg.expRush.to);
   function entryExpParts(entry, type, cfg, date) {
     const E = cfg.eventExp;
     const x = type === "raid" ? E.raidMultiplier : 1;
+    const R = isExpRush(date, cfg) ? cfg.expRush : null;
     const parts = [entry.entries === 2 ? { kind: "double", n: E.double } : { kind: "single", n: E.single }];
-    if (entry.swiss) parts.push({ kind: "swiss", n: E.swiss });
+    if (entry.swiss) parts.push({ kind: "swiss", n: R ? R.swiss : E.swiss });
+    if (R?.places[entry.place]) parts.push({ kind: `place-${entry.place}`, n: R.places[entry.place] });
     if (entry.champion) {
-      parts.push({ kind: "champion", n: E.champion });
+      parts.push({ kind: "champion", n: R ? R.champion : E.champion });
       if (entry.role === "leader") parts.push({ kind: "champion-leader", n: E.championLeader });
       else if (entry.role === "battle-master") parts.push({ kind: "champion-battle-master", n: E.championBattleMaster });
       if (entry.bounty) parts.push({ kind: "champion-bounty", n: E.championBounty });
     }
+    const rolePay = R ? { leader: R.leader, "battle-master": R.battleMaster, member: R.member } : { leader: E.bountyLeader, "battle-master": E.bountyBattleMaster };
     (entry.defeated || []).flatMap((d) => (d.times === 2 ? [d, d] : [d])).forEach((d) => {
-      if (d.role === "leader") parts.push({ kind: "bounty-leader", n: E.bountyLeader, player: d.player });
-      else if (d.role === "battle-master") parts.push({ kind: "bounty-battle-master", n: E.bountyBattleMaster, player: d.player });
+      if (rolePay[d.role]) parts.push({ kind: `bounty-${d.role}`, n: rolePay[d.role], player: d.player });
       if (d.bounty) parts.push({ kind: "bounty-guild", n: E.bountyGuild, player: d.player });
     });
-    if (isExpRush(date, cfg)) {
-      const R = cfg.expRush;
-      (entry.rushWins || []).forEach((w) => {
-        const [kind, n] = w.role === "leader" ? ["rush-leader", R.leader] : w.role === "battle-master" ? ["rush-battle-master", R.battleMaster] : ["rush-member", R.member];
-        for (let i = 0; i < (w.times || 1); i++) parts.push({ kind, n, player: w.player });
-      });
-    }
     const paid = parts.map((p) => ({ ...p, n: p.n * x }));
     // Beating the Tournament Organizer in a Grand Raid's Top Cut pays as is, not doubled.
     if (type === "raid" && entry.beatOrganizer) paid.push({ kind: "bounty-organizer", n: E.organizerBounty });

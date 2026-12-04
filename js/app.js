@@ -1036,15 +1036,21 @@
     const rush = R
       ? panel(
           `EXP Rush (${day(R.from)} – ${day(R.to)})`,
-          table(["Top Cut win over an opposing", "Weekly Pod", "Grand Raid"], [
-            ["Guild Member", R.member],
-            ["Battle Master", R.battleMaster],
-            ["Guild Leader", R.leader],
-          ].map(([label, n]) => [label, `+${n}`, `+${n * E.raidMultiplier}`])) +
+          table(["EXP Rush reward", "Weekly Pod", "Grand Raid"], [
+            ["Defeat an opposing Guild Member", R.member],
+            ["Defeat an opposing Battle Master", R.battleMaster],
+            ["Defeat an opposing Guild Leader", R.leader],
+            ["Defeat a Blader from the Bounty Guild", E.bountyGuild, " bonus"],
+            ["Swiss King or Queen", R.swiss],
+            ["Champion", R.champion],
+            ["2nd place", R.places[2]],
+            ["3rd place", R.places[3]],
+            ["4th place", R.places[4]],
+          ].map(([label, n, tail = ""]) => [label, `+${n}${tail}`, `+${n * E.raidMultiplier}${tail}`])) +
             list([
-              "Every Weekly Pod and Grand Raid in these dates is an EXP Rush event.",
-              "Each Top Cut win over a blader from another guild pays, by the role they hold. Swiss rounds don't count.",
-              "It stacks with the usual Top Cut rewards (Guild Leader, Battle Master, Bounty Guild).",
+              "Every Weekly Pod and Grand Raid in these dates is an EXP Rush event, and these values replace the usual ones.",
+              "Defeats count in the Top Cut only, not the Swiss rounds, and only against bladers from another guild.",
+              "Entry EXP, the Champion's role and Bounty Guild bonuses, and beating the Tournament Organizer pay as usual.",
             ])
         )
       : "";
@@ -1966,9 +1972,10 @@
     "bounty-battle-master": "Defeated Battle Master",
     "bounty-guild": "Defeated Bounty Guild member",
     "bounty-organizer": "Defeated the Tournament Organizer",
-    "rush-leader": "EXP Rush: defeated Guild Leader",
-    "rush-battle-master": "EXP Rush: defeated Battle Master",
-    "rush-member": "EXP Rush: defeated guild member",
+    "bounty-member": "Defeated guild member",
+    "place-2": "2nd place",
+    "place-3": "3rd place",
+    "place-4": "4th place",
   };
   const expFmt = (n) => (n > 0 ? `+${n.toLocaleString()}` : n < 0 ? `−${Math.abs(n).toLocaleString()}` : "0");
   const peso = (n) => `₱${Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
