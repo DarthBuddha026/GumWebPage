@@ -2052,7 +2052,7 @@
         .map((l) =>
           expLine({
             icon: "fa-receipt",
-            title: `Shop receipt #${esc(l.purchase.receipt)}`,
+            title: esc(l.purchase.receipt.replace(/\s*\n\s*/g, ", ")),
             sub: `${l.purchase.date ? `${shortDate(l.purchase.date)} · ` : ""}${peso(l.purchase.amount)}`,
             amount: `${expFmt(l.n)} <small>Guild EXP</small>`,
             cls: "gain",
