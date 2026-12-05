@@ -379,9 +379,18 @@
     }).join("");
   }
 
+  // Tab buttons over sections where only the picked one shows (the Handbook, the battle log).
+  // sections: [[name, html, class?]]. A single section is shown without tabs.
+  function sectioned(label, sections) {
+    if (sections.length === 1) return `<div class="${sections[0][2] || ""}">${sections[0][1]}</div>`;
+    const tabs = sections.map(([name], i) => `<button class="command-tab${i ? "" : " active"}" role="tab" aria-selected="${!i}" data-section-tab="${esc(name)}">${esc(name)}</button>`).join("");
+    const panels = sections.map(([name, html, cls = ""], i) => `<div class="${cls}" role="tabpanel" data-section="${esc(name)}"${i ? " hidden" : ""}>${html}</div>`).join("");
+    return `<div data-sections><div class="command-tabs section-tabs" role="tablist" aria-label="${esc(label)}">${tabs}</div>${panels}</div>`;
+  }
+
   function setActiveTab(container, value) {
     $$(".command-tab", container).forEach((t) => {
-      const on = (t.dataset.bracket ?? t.dataset.finish ?? t.dataset.searchTab ?? t.dataset.hbTab) === value;
+      const on = (t.dataset.bracket ?? t.dataset.finish ?? t.dataset.searchTab ?? t.dataset.sectionTab) === value;
       t.classList.toggle("active", on);
       if (t.getAttribute("role") === "tab") t.setAttribute("aria-selected", on);
     });
@@ -1219,9 +1228,7 @@
       ["Qualification", [tiers, grand,sameDay, finalRoyale]],
       ["Grand Battle", [format]],
     ];
-    $("#handbook-body").innerHTML =
-      `<div class="command-tabs hb-tabs" role="tablist" aria-label="Handbook section">${sections.map(([name], i) => `<button class="command-tab${i ? "" : " active"}" role="tab" aria-selected="${!i}" data-hb-tab="${esc(name)}">${esc(name)}</button>`).join("")}</div>` +
-      sections.map(([name, panels], i) => `<div class="hb-grid" role="tabpanel" data-hb-section="${esc(name)}"${i ? " hidden" : ""}>${panels.join("")}</div>`).join("");
+    $("#handbook-body").innerHTML = sectioned("Handbook section", sections.map(([name, panels]) => [name, panels.join(""), "hb-grid"]));
   }
 
   function renderDashboard() {
@@ -1937,21 +1944,26 @@
           <div><b class="${signClass(t.ptDiff)}">${signed(t.ptDiff)}</b><span>Points ±</span></div>
         </div>
       </div>
-      <p class="log-note">A guild match with no battles listed was decided by default or disqualification, so it adds no blader stats.</p>
-      <div class="log-list">
-        ${matches.length
-          ? `<div class="log-toolbar">
-              <p>${plural(matches.length, "guild match", "guild matches")}, ${plural(totalBouts, "battle")}</p>
-              <div class="actions">
-                <button class="small-btn" data-toggle-all="1">Expand all</button>
-                <button class="small-btn" data-toggle-all="0">Collapse all</button>
-              </div>
-            </div>
-            ${roundKey}
-            ${encounters}`
-          : emptyState("fa-scroll", "No battles recorded yet", `${t.name}'s matches will show here once they're played.`)}
-      </div>
-      ${expLog(t)}`;
+      ${sectioned("Battle log section", [
+        [
+          "Battles",
+          `<p class="log-note">A guild match with no battles listed was decided by default or disqualification, so it adds no blader stats.</p>
+          <div class="log-list">
+            ${matches.length
+              ? `<div class="log-toolbar">
+                  <p>${plural(matches.length, "guild match", "guild matches")}, ${plural(totalBouts, "battle")}</p>
+                  <div class="actions">
+                    <button class="small-btn" data-toggle-all="1">Expand all</button>
+                    <button class="small-btn" data-toggle-all="0">Collapse all</button>
+                  </div>
+                </div>
+                ${roundKey}
+                ${encounters}`
+              : emptyState("fa-scroll", "No battles recorded yet", `${t.name}'s matches will show here once they're played.`)}
+          </div>`,
+        ],
+        ...expLog(t),
+      ])}`;
   }
 
   // ----- Battle log: how the EXP was earned -----
@@ -2004,7 +2016,7 @@
     const x = t.xp;
     const cap = state.expCap;
     const skills = state.expSkills;
-    if (!x || (!cap && !skills.length)) return "";
+    if (!x || (!cap && !skills.length)) return [];
     const S = CFG.siegeSkillExp;
     const empty = (text) => `<li class="exp-line empty"><span class="exp-line-text"><span>${text}</span></span></li>`;
     const byDate = (a, b) => String(a || "").localeCompare(String(b || ""));
@@ -2123,16 +2135,12 @@
         </div>`;
     }
 
-    return `
-      <div class="log-list exp-log">
-        <div class="log-toolbar"><p>How the EXP was earned</p></div>
-        ${cap ? `<p class="exp-summary"><b>${x.exp.toLocaleString()}</b> <small>/ ${cap.toLocaleString()}</small> Guild EXP <span>Bladers ${expFmt(x.guild.events + x.guild.achievements)} · Shop ${expFmt(x.guild.shop)}</span></p>` : ""}
-        <div class="exp-section">
-          <h5>Earned as a guild</h5>
-          ${guildParts.join("")}
-        </div>
-        ${bladerPart}
-      </div>`;
+    // Two battle log tabs; each starts with the Guild EXP total.
+    const summary = cap ? `<p class="exp-summary"><b>${x.exp.toLocaleString()}</b> <small>/ ${cap.toLocaleString()}</small> Guild EXP <span>Bladers ${expFmt(x.guild.events + x.guild.achievements)} · Shop ${expFmt(x.guild.shop)}</span></p>` : "";
+    return [
+      ["Earned as a guild", `${summary}<div class="exp-section">${guildParts.join("")}</div>`, "log-list exp-log"],
+      ...(bladerPart ? [["Earned by bladers", `${summary}${bladerPart}`, "log-list exp-log"]] : []),
+    ];
   }
 
   function playerOrUnknown(key) {
@@ -2269,11 +2277,12 @@
         }
       }
 
-      const hbTab = e.target.closest("[data-hb-tab]");
-      if (hbTab) {
-        setActiveTab(hbTab.parentElement, hbTab.dataset.hbTab);
-        hbTab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-        $$("[data-hb-section]").forEach((s) => (s.hidden = s.dataset.hbSection !== hbTab.dataset.hbTab));
+      const sectionTab = e.target.closest("[data-section-tab]");
+      if (sectionTab) {
+        const name = sectionTab.dataset.sectionTab;
+        setActiveTab(sectionTab.parentElement, name);
+        sectionTab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        $$(":scope > [data-section]", sectionTab.closest("[data-sections]")).forEach((s) => (s.hidden = s.dataset.section !== name));
         return;
       }
 

@@ -1192,7 +1192,7 @@ a { color: inherit; }
 .schedule-page .section { padding-top: 40px; }
 /* Handbook */
 .hb-grid { display: grid; gap: 24px; }
-.hb-grid[hidden] { display: none; }
+[data-section][hidden] { display: none; }
 .hb-tiers-panel { border-color: var(--f-extreme); }
 .hb-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .hb-tier { --tier: var(--teal); padding: 14px 16px; border: 1px solid var(--line-strong); border-left: 4px solid var(--tier); background: rgba(var(--bone-rgb), 0.04); }
@@ -1202,11 +1202,15 @@ a { color: inherit; }
 .hb-tier-result { margin-top: 6px; color: var(--bone); font-weight: 700; }
 .hb-tier .hb-list { margin-top: 8px; }
 .hb-list + .hb-text { margin-top: 12px; }
-/* Phones: one row that scrolls sideways instead of wrapping onto three lines. */
+/* Section tabs (Handbook, battle log). Phones: one row that scrolls sideways instead of wrapping;
+   on the Handbook it runs to the screen edges. */
+/* Equal-width buttons across the row: each is as wide as the longest label needs, and they share any space left. */
+.section-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.section-tabs .command-tab { justify-content: center; white-space: nowrap; }
 @media (max-width: 560px) {
-  .hb-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
-  .hb-tabs::-webkit-scrollbar { display: none; }
-  .hb-tabs .command-tab { flex: none; white-space: nowrap; }
+  .section-tabs { overflow-x: auto; scrollbar-width: none; }
+  .section-tabs::-webkit-scrollbar { display: none; }
+  #handbook-page .section-tabs { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
 }
 #handbook-page .table-wrap { max-height: none; overflow: visible; margin-right: 0; padding-right: 0; }
 .hb-table tbody tr { cursor: default; }
@@ -1697,7 +1701,7 @@ a { color: inherit; }
 .round-key .swatch.solid { background: var(--ash); }
 
 /* Battle log: how the EXP was earned */
-.exp-log { border-top: 1px solid var(--line); }
+#history-matches .section-tabs { margin: 16px 16px 12px; }
 .exp-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 4px; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
 .exp-summary b { font-size: var(--t-2xl); color: var(--pink); }
 .exp-summary small { color: var(--ash); }
