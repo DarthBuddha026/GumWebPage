@@ -291,7 +291,12 @@
       .map(({ m }) => ({ week: m.weekId, round: m.round, winner: m.result?.winner || null, loser: m.result ? (m.result.winner === m.team1 ? m.team2 : m.team1) : null, attacker: m.team1, defender: m.team2, target: m.target, bouts: m.bouts, unplayed: m.unplayed, match: m }));
     const exp = window.leagueTools.guildExp(teams.map((t) => t.name), sieges, raw.exp || {}, new Map(players.map((p) => [p.key, p.team])), players);
     teams.forEach((t) => (t.xp = exp.get(t.name)));
-    players.forEach((p) => (p.xp = exp.get(p.team)?.members[p.key] || 0));
+    // A blader's share of their guild's Guild EXP: events and achievements, plus the shop receipts they bought
+    // (shop EXP counts for the guild, but shows under its buyer on this site).
+    players.forEach((p) => {
+      const x = exp.get(p.team);
+      p.xp = (x?.members[p.key] || 0) + (x?.log || []).filter((l) => l.kind === "shop" && l.purchase.player === p.key).reduce((s, l) => s + l.n, 0);
+    });
     // GGW2 player achievements each blader has unlocked (shown as cards on their profile, apart from the exclusive badges).
     players.forEach((p) => (p.unlocked = new Set()));
     Object.entries(window.leagueTools.earnedAchievements(raw.exp || {}, sieges, players)).forEach(([id, keys]) => keys.forEach((k) => playersByKey.get(k)?.unlocked.add(id)));
@@ -1069,7 +1074,7 @@
         list([
           `Every <b>₱${fmt(CFG.shopExp.every)}</b> on one receipt earns <b>${CFG.shopExp.exp} Guild EXP</b>. Anything left over under ₱${fmt(CFG.shopExp.every)} earns nothing.`,
           `Receipts are never added together: two ₱${fmt(CFG.shopExp.every / 2)} receipts earn nothing.`,
-          "Shop EXP belongs to the guild as a whole, not to one blader.",
+          "Shop EXP goes to the guild, and also counts in the Guild EXP of the blader who bought it.",
         ])
     );
     const siege = panel(
@@ -2012,6 +2017,18 @@
       <span class="exp-amount">${amount}</span>
     </li>`;
 
+  // A shop receipt's line; withBuyer names the buyer by IGN (or name when they have none).
+  function shopLine(l, withBuyer) {
+    const buyer = withBuyer && state.playersByKey.get(l.purchase.player);
+    return expLine({
+      icon: "fa-receipt",
+      title: esc(l.purchase.receipt.replace(/\s*\n\s*/g, ", ")),
+      sub: `${buyer ? `Bought by ${esc(buyer.ign || buyer.name)} · ` : withBuyer === false ? "Shop receipt · " : ""}${l.purchase.date ? `${shortDate(l.purchase.date)} · ` : ""}${peso(l.purchase.amount)}`,
+      amount: `${expFmt(l.n)} <small>Guild EXP</small>`,
+      cls: "gain",
+    });
+  }
+
   function expLog(t) {
     const x = t.xp;
     const cap = state.expCap;
@@ -2049,15 +2066,7 @@
       const lines = x.log
         .filter((l) => l.kind === "shop")
         .sort((a, b) => byDate(a.purchase.date, b.purchase.date))
-        .map((l) =>
-          expLine({
-            icon: "fa-receipt",
-            title: esc(l.purchase.receipt.replace(/\s*\n\s*/g, ", ")),
-            sub: `${l.purchase.date ? `${shortDate(l.purchase.date)} · ` : ""}${peso(l.purchase.amount)}`,
-            amount: `${expFmt(l.n)} <small>Guild EXP</small>`,
-            cls: "gain",
-          })
-        );
+        .map((l) => shopLine(l, true));
       guildParts.push(`
         <h6>Shop support <span class="exp-total">${expFmt(x.guild.shop)} <small>Guild EXP</small></span></h6>
         <p class="exp-rule">${expFmt(CFG.shopExp.exp)} for every ${peso(CFG.shopExp.every)} on one approved receipt.</p>
@@ -2076,14 +2085,18 @@
     // Earned by each blader
     let bladerPart = "";
     if (cap) {
+      // Shop receipts count for the guild, but each also shows under the blader who bought it (p.xp includes them).
+      const shopBy = (key) => x.log.filter((l) => l.kind === "shop" && l.purchase.player === key).sort((a, b) => byDate(a.purchase.date, b.purchase.date));
+      const total = (p) => p.xp;
       const roster = state.players.filter((p) => p.team === t.name);
-      const earners = roster.filter((p) => x.members[p.key]).sort((a, b) => x.members[b.key] - x.members[a.key] || a.name.localeCompare(b.name));
-      const none = roster.filter((p) => !x.members[p.key]);
+      const earners = roster.filter((p) => total(p)).sort((a, b) => total(b) - total(a) || a.name.localeCompare(b.name));
+      const none = roster.filter((p) => !total(p));
       const items = earners
         .map((p, i) => {
           const mine = x.log.filter((l) => l.player === p.key);
           const events = mine.filter((l) => l.kind === "event").sort((a, b) => byDate(a.event.date, b.event.date));
           const achievements = mine.filter((l) => l.kind === "achievement");
+          const shop = shopBy(p.key);
           const lines = [
             ...events.map((l) => {
               const raid = l.event.type === "raid";
@@ -2102,8 +2115,13 @@
             ...achievements.map((l) =>
               expLine({ icon: l.achievement.icon || "fa-medal", title: `Achievement: ${esc(l.achievement.name)}`, sub: esc(l.achievement.text), amount: expFmt(l.n), cls: "gain" })
             ),
+            ...shop.map((l) => shopLine(l, false)),
           ].join("");
-          const summary = [events.length && plural(events.length, "pod or raid", "pods and raids"), achievements.length && plural(achievements.length, "achievement")].filter(Boolean).join(" · ");
+          const summary = [
+            events.length && plural(events.length, "pod or raid", "pods and raids"),
+            achievements.length && plural(achievements.length, "achievement"),
+            shop.length && plural(shop.length, "shop receipt"),
+          ].filter(Boolean).join(" · ");
           return `
           <div class="encounter exp-member" id="exp-${i}">
             <button class="encounter-head" data-toggle-group="exp-${i}" aria-expanded="false" aria-controls="exp-${i}-lines">
@@ -2115,7 +2133,7 @@
                 </span>
               </span>
               <span class="encounter-result">
-                <span class="exp-amount">${expFmt(x.members[p.key])} <small>Guild EXP</small></span>
+                <span class="exp-amount">${expFmt(total(p))} <small>Guild EXP</small></span>
                 <i class="fas fa-chevron-down encounter-chev" aria-hidden="true"></i>
               </span>
             </button>
@@ -2128,8 +2146,8 @@
         .join("");
       bladerPart = `
         <div class="exp-section">
-          <h5>Earned by bladers <span class="exp-total">${expFmt(x.guild.events + x.guild.achievements)} <small>Guild EXP</small></span></h5>
-          <p class="exp-rule">What each blader earned for the guild at Weekly Pods and Grand Raids (Grand Raids pay double) and through achievements. Tap a blader for the details.</p>
+          <h5>Earned by bladers <span class="exp-total">${expFmt(earners.reduce((s, p) => s + total(p), 0))} <small>Guild EXP</small></span></h5>
+          <p class="exp-rule">What each blader earned for the guild at Weekly Pods and Grand Raids (Grand Raids pay double), through achievements and with shop receipts. Tap a blader for the details.</p>
           ${items || `<ul class="exp-lines">${empty("No blader has earned EXP yet.")}</ul>`}
           ${earners.length && none.length ? `<p class="exp-rule">No EXP yet: ${none.map((p) => esc(p.name)).join(", ")}.</p>` : ""}
         </div>`;
